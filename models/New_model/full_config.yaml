@@ -1,0 +1,67 @@
+project_name: Ranjana Script Recognition
+version: 0.1.0
+description: Handwritten Ranjana Script character recognition with similarity scoring
+paths:
+  data_dir: data/Ranjana_36_classes
+  train_dir: 1 Training
+  val_dir: 2 Validation
+  test_dir: 3 Testing
+  models_dir: models
+  logs_dir: logs
+  outputs_dir: outputs
+  stats_file: data/dataset_stats.npz
+dataset:
+  num_classes: 36
+  image_size:
+  - 64
+  - 64
+  num_channels: 1
+augmentation:
+  rotation_range: 10
+  width_shift_range: 0.1
+  height_shift_range: 0.1
+  zoom_range: 0.1
+  brightness_range: 0.1
+  horizontal_flip: false
+training:
+  batch_size: 64
+  learning_rate: 0.0001
+  epochs: 100
+  early_stopping_patience: 10
+  lr_reduction_patience: 5
+  lr_reduction_factor: 0.5
+optimizer:
+  type: adam
+  weight_decay: 0.0001
+  momentum: 0.9
+model:
+  architecture: custom_cnn
+  pretrained: true
+  dropout: 0.5
+seed: 42
+hardware:
+  device: cuda
+  num_workers: 4
+  pin_memory: true
+  mixed_precision: true
+  gpu_memory_fraction: 0.9
+logging:
+  use_tensorboard: true
+  log_interval: 10
+  save_best_only: true
+  save_frequency: 1
+evaluation:
+  top_k: 5
+  save_confusion_matrix: true
+  save_per_class_metrics: true
+  save_predictions: false
+experiment:
+  run_name: null
+  tags: []
+  notes: ''
+siamese:
+  embedding_dim: 128
+  margin: 1.0
+  pairs_per_class: 200
+  similarity_metric: cosine
+  similarity_threshold: 0.5

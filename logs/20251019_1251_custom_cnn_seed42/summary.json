@@ -1,0 +1,10 @@
+{
+    "model_name": "custom_cnn",
+    "best_epoch": 42,
+    "best_val_acc": 98.67223502304148,
+    "best_val_loss": 0.05375166207208097,
+    "total_epochs": 52,
+    "total_params": 4435198,
+    "final_train_acc": 98.14996159754224,
+    "final_val_acc": 98.58006912442396
+}

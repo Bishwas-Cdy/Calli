@@ -1,0 +1,10 @@
+{
+    "model_name": "resnet18",
+    "best_epoch": 29,
+    "best_val_acc": 98.69815668202764,
+    "best_val_loss": 0.0571919586425116,
+    "total_epochs": 39,
+    "total_params": 11202046,
+    "final_train_acc": 99.47100614439324,
+    "final_val_acc": 98.52534562211981
+}

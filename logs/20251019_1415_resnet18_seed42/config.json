@@ -1,0 +1,10 @@
+{
+    "model_name": "resnet18",
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "epochs": 100,
+    "optimizer": "adam",
+    "seed": 42,
+    "mixed_precision": true,
+    "device": "cuda"
+}

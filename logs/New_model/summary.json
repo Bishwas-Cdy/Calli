@@ -1,0 +1,10 @@
+{
+    "model_name": "efficientnet_b0",
+    "best_epoch": 24,
+    "best_val_acc": 99.52380952380952,
+    "best_val_loss": 0.02527185885595293,
+    "total_epochs": 34,
+    "total_params": 4053088,
+    "final_train_acc": 99.88921957671958,
+    "final_val_acc": 99.44940476190476
+}

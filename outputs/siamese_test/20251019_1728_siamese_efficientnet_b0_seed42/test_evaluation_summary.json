@@ -1,0 +1,16 @@
+{
+    "split": "test",
+    "checkpoint": "models/20251019_1728_siamese_efficientnet_b0_seed42/siamese_efficientnet_b0_best.pth",
+    "avg_loss": 0.03403236096424441,
+    "optimal_threshold": 0.45000000000000007,
+    "optimal_accuracy": 92.70967741935485,
+    "roc_auc": 0.9726142819979188,
+    "similar_mean_distance": 0.1846829354763031,
+    "similar_std_distance": 0.1291680634021759,
+    "dissimilar_mean_distance": 0.8870015740394592,
+    "dissimilar_std_distance": 0.29466691613197327,
+    "precision_similar": 0.9048929663608563,
+    "recall_similar": 0.954516129032258,
+    "precision_dissimilar": 0.951877133105802,
+    "recall_dissimilar": 0.8996774193548387
+}

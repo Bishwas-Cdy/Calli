@@ -1,0 +1,9 @@
+{
+    "model_name": "efficientnet_b0",
+    "split": "test",
+    "overall_accuracy": 99.49596774193549,
+    "top5_accuracy": 99.99135944700461,
+    "mean_precision": 0.9950310405552826,
+    "mean_recall": 0.9949596774193549,
+    "mean_f1": 0.9949598720277694
+}

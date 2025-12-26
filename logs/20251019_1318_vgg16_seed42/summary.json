@@ -1,0 +1,10 @@
+{
+    "model_name": "vgg16",
+    "best_epoch": 1,
+    "best_val_acc": 1.6129032258064515,
+    "best_val_loss": 4.128753209860505,
+    "total_epochs": 11,
+    "total_params": 134513406,
+    "final_train_acc": 1.4909754224270353,
+    "final_val_acc": 1.6129032258064515
+}

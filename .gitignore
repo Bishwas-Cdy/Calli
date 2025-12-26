@@ -31,9 +31,6 @@ wheels/
 *.pth
 *.pt
 
-# TensorBoard
-logs/
-runs/
 
 # Data (optional - uncomment if dataset is too large)
 # data/
@@ -41,16 +38,6 @@ runs/
 # Dataset statistics
 data/dataset_stats.npz
 data/dataset_stats.json
-
-# Model checkpoints
-models/
-
-# Outputs
-outputs/
-*.png
-*.jpg
-*.jpeg
-*.csv
 
 # IDE
 .vscode/
@@ -63,8 +50,6 @@ outputs/
 .DS_Store
 Thumbs.db
 
-# Environment
-.env
 
 # README (will create at the end)
 README.md
