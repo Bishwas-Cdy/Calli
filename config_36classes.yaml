@@ -1,0 +1,56 @@
+# Training Configuration for 36 Classes (Class 1-36 only)
+# This is a CLEAN NEW MODEL trained on reduced class set
+
+# Model Configuration
+model_architecture: 'efficientnet_b0'
+num_classes: 36  # REDUCED from 62 to 36!
+
+# Training Hyperparameters
+batch_size: 64
+epochs: 100
+learning_rate: 0.0001  # FIXED: Lower learning rate for better convergence
+weight_decay: 0.0001
+early_stopping_patience: 10
+
+# Optimizer
+optimizer: 'adam'
+momentum: 0.9  # Only used for SGD
+
+# Data Augmentation
+use_augmentation: true
+augmentation:
+  rotation_range: 10
+  width_shift_range: 0.1
+  height_shift_range: 0.1
+  zoom_range: 0.1
+  horizontal_flip: false
+  vertical_flip: false
+
+# Learning Rate Scheduler
+use_scheduler: true
+scheduler_type: 'reduce_on_plateau'
+scheduler_params:
+  mode: 'max'
+  factor: 0.5
+  patience: 5
+  min_lr: 0.000001
+
+# Mixed Precision Training
+use_mixed_precision: true
+
+# Data paths (will filter to classes 1-36 only)
+data_dir: 'data/Ranjana 64'
+train_dir: '1 Training'
+val_dir: '2 Validation'
+test_dir: '3 Testing'
+
+# Class filtering
+min_class: 1  # Start from class 1
+max_class: 36  # End at class 36 (inclusive)
+
+# Image preprocessing
+image_size: 64
+grayscale: true
+
+# Random seed for reproducibility
+random_seed: 42

@@ -1,0 +1,349 @@
+RANJANA SCRIPT - END-TO-END PIPELINE
+Last Updated: October 19, 2025
+Location: /home/bishwas/Documents/Project_1/
+
+PURPOSE
+-------
+This document describes a full end-to-end pipeline for training, evaluating, and deploying
+models for Ranjana Script handwritten character recognition, similarity scoring, and
+mistake highlighting (Grad-CAM).
+
+This pipeline implements professional best practices:
+- Centralized configuration management (config.yaml)
+- Dataset integrity validation
+- Reproducible experiments with run tracking
+- Comprehensive logging and metrics
+- Production-ready code structure
+
+CONTENTS
+--------
+1. Project layout
+2. Configuration management
+3. Data preparation & integrity checks
+4. Preprocessing & normalization
+5. Augmentation
+6. Models (classification, siamese, grad-cam)
+7. Training workflow
+8. Evaluation metrics and reporting
+9. Inference pipeline
+10. Deployment options
+11. Reproducibility & experiment tracking
+
+
+1. PROJECT LAYOUT
+-----------------
+Current structure:
+
+Project_1/
+├── config.yaml                    # Centralized configuration
+├── requirements.txt               # Pinned dependency versions
+├── .gitignore                     # Professional git ignore patterns
+├── data/
+│   ├── Ranjana 64/               # Dataset (173,600 images, 62 classes)
+│   │   ├── 1 Training/           # 104,160 images
+│   │   ├── 2 Validation/         # 34,720 images
+│   │   └── 3 Testing/            # 34,720 images
+│   ├── dataset_stats.npz         # Pre-computed mean/std for normalization
+│   └── dataset_stats.json        # Human-readable statistics
+├── notebooks/                     # Jupyter notebooks for EDA
+├── src/
+│   ├── __init__.py
+│   ├── config.py                 # Config loader with YAML support
+│   ├── dataset_utils.py          # Integrity checks & statistics
+│   ├── data_loader.py            # PyTorch Dataset & DataLoader
+│   ├── models.py                 # Model architectures
+│   ├── logger.py                 # Metrics logging utilities
+│   ├── train.py                  # Professional training script
+│   ├── evaluate.py               # Comprehensive evaluation
+│   └── inference.py              # Inference pipeline
+├── models/                        # Run-specific model checkpoints
+│   └── <run_name>/
+│       ├── <model>_best.pth
+│       ├── full_config.yaml
+│       ├── experiment_info.json
+│       └── summary.json
+├── logs/                          # Run-specific logs
+│   └── <run_name>/
+│       ├── metrics.csv
+│       ├── training_curves.png
+│       ├── config.json
+│       └── events.out.tfevents.*
+├── outputs/                       # Evaluation results
+└── Txt/
+    ├── Dataset_Analysis.txt
+    ├── Pipeline.txt              # This file
+    ├── Idea.txt
+    └── Improvements.txt          # Documentation of improvements
+
+
+2. CONFIGURATION MANAGEMENT
+---------------------------
+All project settings are managed through config.yaml:
+
+Key sections:
+- paths: Data, models, logs, outputs directories
+- dataset: Classes, image size, channels
+- training: Batch size, learning rate, epochs, patience
+- augmentation: Rotation, shift, zoom ranges
+- model: Architecture, pretrained, dropout
+- optimizer: Type (adam/sgd/adamw), weight decay, momentum
+- hardware: Device, workers, mixed precision
+- logging: TensorBoard, checkpointing, metrics
+- seed: Random seed for reproducibility
+
+Usage:
+- Edit config.yaml to change any parameter
+- No code changes needed for experiments
+- Full config saved with each training run
+
+
+3. DATA PREPARATION & INTEGRITY CHECKS
+---------------------------------------
+Dataset path: `/home/bishwas/Documents/Project_1/data/Ranjana 64/`
+Structure: `1 Training/`, `2 Validation/`, `3 Testing/` with class folders 1..62
+- All labels are numeric (1..62) — no external mapping provided
+
+Integrity checks (automated via dataset_utils.py):
+- check_dataset_integrity():
+  • Count total images per split
+  • Count images per class
+  • Detect corrupted/unreadable images
+  • Verify class balance
+  • Generate detailed statistics report
+  
+- Runs automatically before training (can be skipped with --no-integrity-check)
+- Catches data issues before wasting GPU time
+
+
+4. PREPROCESSING & NORMALIZATION
+---------------------------------
+Pipeline:
+1. Convert RGBA → Grayscale (single channel)
+2. Resize to 64x64 (safety check, already this size)
+3. Normalize using dataset-specific mean/std
+
+Normalization:
+- Statistics computed ONCE from training set via compute_dataset_statistics()
+- Saved to: data/dataset_stats.npz and .json
+- Automatically loaded by data_loader.py
+- Same normalization used for train/val/test (no data leakage)
+- Fallback to [0.5, 0.5] if stats not available
+
+Benefits:
+- Exact reproducibility (same normalization every run)
+- Proper data handling (only training set statistics)
+- No recomputation overhead
+
+Data loader contract:
+- Input: file path, label
+- Output: tensor float32 shape (1, 64, 64) normalized with dataset mean/std
+- Error handling: corrupted images logged and skipped
+
+
+4. AUGMENTATION
+---------------
+Apply mild augmentations only to training set (configured in config.yaml):
+
+Recommended transforms (configurable):
+- Random rotation: ±10 degrees
+- Random translation: ±10% width/height
+- Random zoom: [0.9, 1.1]
+- Random brightness/contrast: ±10%
+- Horizontal flip: NO (changes character meaning)
+- Elastic distortion: AVOID (may change semantics)
+
+Configuration (config.yaml):
+augmentation:
+  rotation_range: 10
+  width_shift_range: 0.1
+  height_shift_range: 0.1
+  zoom_range: 0.1
+  brightness_range: 0.1
+  horizontal_flip: false
+
+Applied on-the-fly during training via torchvision.transforms
+
+
+5. MODELS
+---------
+Branch 1 - Classification (all implemented in models.py):
+- Custom CNN: Lightweight baseline (LeNet-inspired, 3 conv blocks)
+- VGG16: Classic deep CNN with transfer learning
+- ResNet18/34/50: Residual networks (recommended for best performance)
+- EfficientNet-B0/B1: Efficient architecture for deployment
+
+All models adapted for:
+- Grayscale input (1 channel instead of 3)
+- 62 output classes
+- 64x64 input size
+
+Model selection via config.yaml:
+model:
+  architecture: "resnet18"  # or custom_cnn, vgg16, etc.
+  pretrained: true
+  dropout: 0.5
+
+Branch 2 - Similarity (Siamese):
+- Reuse same backbone (ResNet/EfficientNet) as feature extractor
+- Distance metric: Euclidean or cosine similarity on L2-normalized embeddings
+- Loss: Contrastive loss or Triplet Margin Loss (with hard negative mining)
+- Status: To be implemented after baseline
+
+Branch 3 - Grad-CAM:
+- Implement Grad-CAM and Grad-CAM++ on backbone
+- Highlight important regions for predictions
+- Generate side-by-side overlays for top-k predictions
+- Status: To be implemented after baseline
+
+Model contract:
+- Input: (batch, 1, 64, 64)
+- Output (classification): (batch, 62) logits → softmax
+- Output (embedding for Siamese): (batch, D) where D ∈ {128, 256, 512}
+
+
+6. TRAINING WORKFLOW
+--------------------
+Professional training pipeline (train.py):
+
+Pre-training:
+1. Dataset integrity check (validates all 173,600 images)
+2. Compute/load normalization statistics
+3. Generate unique run name: YYYYMMDD_HHMM_<model>_seed<seed>
+4. Create run-specific directories (models/<run_name>/, logs/<run_name>/)
+5. Save full configuration to run directory
+
+Training loop:
+- Optimizer: Adam/SGD/AdamW (configured in config.yaml)
+- Loss: Cross-entropy for classification
+- Batch size: 64 (configurable)
+- Epochs: 100 with early stopping (patience: 10)
+- Learning rate scheduling: ReduceLROnPlateau (patience: 5, factor: 0.5)
+- Mixed precision: Enabled via PyTorch AMP (2x faster on RTX 4050)
+- Callbacks: 
+  • ModelCheckpoint (save best model only)
+  • ReduceLROnPlateau
+  • EarlyStopping
+  • TensorBoard logging
+  • CSV metrics logging
+
+Metrics logged per epoch:
+- epoch number
+- train_loss, train_acc
+- val_loss, val_acc
+- learning_rate
+- timestamp
+
+Outputs per run:
+- models/<run_name>/<model>_best.pth          (best checkpoint)
+- models/<run_name>/full_config.yaml          (exact config used)
+- models/<run_name>/experiment_info.json      (metadata)
+- models/<run_name>/summary.json              (results summary)
+- logs/<run_name>/metrics.csv                 (all epoch metrics)
+- logs/<run_name>/training_curves.png         (loss/accuracy plots)
+- logs/<run_name>/events.out.tfevents.*       (TensorBoard)
+
+Command-line usage:
+```bash
+cd src
+python train.py --model resnet18                    # Train ResNet18
+python train.py --model custom_cnn --run-name exp1  # Custom run name
+python train.py --no-integrity-check --no-stats     # Skip checks (faster)
+```
+
+Experiment plan:
+1. Train baseline custom CNN (establish baseline)
+2. Train ResNet18 (from scratch and transfer learning)
+3. Train EfficientNet-B0 (transfer learning, best for deployment)
+4. Compare metrics and choose best architecture
+
+
+7. EVALUATION METRICS & REPORTING
+---------------------------------
+- Overall accuracy (Top-1)
+- Top-5 accuracy
+- Per-class precision, recall, F1-score
+- Confusion matrix (62x62) visualized with seaborn heatmap
+- ROC curves not applicable (multi-class) but per-class PR curves can be useful
+- Save metrics to CSV and confusion matrix image files
+
+
+8. INFERENCE PIPELINE
+---------------------
+Steps:
+1. Preprocess input image (resize→grayscale→norm)
+2. Run classification branch → softmax probabilities
+3. Output top-5 predictions with probabilities
+4. For similarity: run backbone on user input and reference template → compute similarity score
+5. For mistake highlighting: run Grad-CAM on predicted class and overlay heatmap
+
+Inference output contract:
+- Classification: {predictions: [(label, prob), ...], top5}
+- Similarity: score ∈ [0,1]
+- Grad-CAM: heatmap image overlay saved/returned
+
+
+9. DEPLOYMENT OPTIONS
+---------------------
+- Local app: Flask/FastAPI server serving `/predict` with GPU support
+- Desktop app: PyInstaller packaging + local model inference
+- Mobile: Convert to TFLite or ONNX (quantize for size)
+- Cloud: Containerize with Docker and push to cloud GPU for heavy inference
+
+
+10. REPRODUCIBILITY & EXPERIMENT TRACKING
+----------------------------------------
+Every aspect is reproducible:
+
+1. Deterministic seeding:
+   - Random seed set in config.yaml (default: 42)
+   - Applied to: random, numpy, torch, cuda
+   - Deterministic CUDA operations enabled
+
+2. Run tracking:
+   - Unique run ID: YYYYMMDD_HHMM_<model>_seed<seed>
+   - Full config saved with each run (full_config.yaml)
+   - Complete environment captured
+
+3. Version control:
+   - requirements.txt with pinned versions (torch==2.1.0, not >=2.0.0)
+   - config.yaml tracked in git
+   - Code changes tracked via git
+
+4. Experiment comparison:
+   - All runs organized in separate directories
+   - CSV metrics for easy pandas analysis
+   - TensorBoard for visual comparison
+   - Standardized summary.json format
+
+5. Data consistency:
+   - Dataset statistics computed once, reused
+   - Same train/val/test splits
+   - Integrity checks ensure data quality
+
+To reproduce a run:
+1. Restore exact environment: `pip install -r requirements.txt`
+2. Use saved config: Copy `models/<run_name>/full_config.yaml` to project root as config.yaml
+3. Set same seed in config.yaml
+4. Run training with same model architecture
+
+
+NEXT ACTIONS
+------------
+Immediate steps:
+1. Set up Python environment (venv + install requirements.txt)
+2. Verify GPU access (RTX 4050)
+3. Run dataset integrity check: `python src/dataset_utils.py`
+4. Compute normalization statistics (done automatically during first training)
+5. Train baseline: `python src/train.py --model custom_cnn`
+6. Train advanced models: ResNet18, EfficientNet-B0
+7. Compare results and select best model
+8. Implement Siamese network for similarity
+9. Implement Grad-CAM for mistake highlighting
+10. Comprehensive evaluation on test set
+11. Create inference demo
+12. Prepare deployment artifacts
+
+
+END OF PIPELINE
+Last Updated: October 19, 2025
+

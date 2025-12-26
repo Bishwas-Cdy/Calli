@@ -1,0 +1,113 @@
+Branch 1 — Classification: Phase 1 Summary
+
+Project: Ranjana Script Handwritten Character Recognition
+Date: 2025-10-19
+Workspace root: /home/bishwas/Documents/Project_1
+
+Objective
+- Train and evaluate image classification models to recognize 62 Ranjana script classes (36 consonants, 16 vowels, 10 numerals) from 64x64 grayscale images.
+
+Dataset
+- Location: data/Ranjana 64/
+- Structure: "1 Training" (104,160 images), "2 Validation" (34,720), "3 Testing" (34,720)
+- Total: 173,600 images, 62 classes, balanced
+- Image size: 64x64, grayscale
+- Integrity: All images validated (no corrupted files)
+- Dataset statistics (training set): mean=0.2611, std=0.4186 (saved to data/dataset_stats.npz and .json)
+
+Environment
+- Python: 3.13.7 (venv at /home/bishwas/Documents/Project_1/venv)
+- PyTorch: 2.7.1+cu118 (CUDA 11.8)
+- GPU: NVIDIA GeForce RTX 4050 Laptop GPU (CUDA available)
+- Key packages: torchvision, torchaudio, pyyaml, pandas, opencv-python, matplotlib, seaborn, scikit-learn, tqdm, tensorboard, jupyter
+
+Code and Structure
+- config.yaml — central configuration (hyperparameters, hardware, gpu_memory_fraction=0.9)
+- requirements.txt — pinned versions compatible with Python 3.13 and CUDA 11.8
+- src/config.py — YAML loader and run utilities
+- src/dataset_utils.py — dataset integrity and statistics
+- src/data_loader.py — PyTorch Dataset/DataLoader (RanjanaDataset)
+- src/logger.py — MetricsLogger, CSV logging, plot training curves
+- src/models.py — model factory: custom_cnn, vgg16 (pretrained attempted), resnet18, efficientnet_b0
+- src/train.py — training pipeline with mixed precision (torch.amp), GradScaler, early stopping, LR scheduler, checkpointing per-run in models/<run_name>/
+- src/evaluate.py — evaluation utilities (confusion matrix, per-class metrics)
+- src/inference.py — classification inference; placeholders for Siamese and Grad-CAM
+- Txt/Training_Guide.txt — created with training tips and commands
+
+Training runs and results
+- Run naming convention: YYYYMMDD_HHMM_<model>_seed<seed>
+
+1) Custom CNN (baseline)
+- Command: python src/train.py --model custom_cnn
+- Params: ~4.4M parameters
+- Mixed precision: enabled
+- Best validation accuracy: 98.67% (epoch 42)
+- Artifacts: models/20251019_1251_custom_cnn_seed42/custom_cnn_best.pth
+- Logs: logs/20251019_1251_custom_cnn_seed42/metrics.csv
+
+2) VGG16 (pretrained ImageNet)
+- Command: python src/train.py --model vgg16
+- Action: Attempted using pretrained ImageNet weights (downloaded 528 MB)
+- Outcome: Failed to learn — validation accuracy stayed ~1.61% (random); concluded ImageNet pretraining is harmful for this grayscale character task without substantial finetuning or channel adaptation.
+- Recommendation: Delete VGG16 run artifacts and avoid ImageNet pretrained weights for small grayscale character datasets unless converting inputs or heavy finetuning.
+
+3) ResNet18 (trained from scratch)
+- Command: python src/train.py --model resnet18 --pretrained False
+- Best validation accuracy: 98.70% (epoch 29)
+- Artifacts: models/20251019_1415_resnet18_seed42/resnet18_best.pth
+
+4) EfficientNet-B0 (trained from scratch)
+- Command: python src/train.py --model efficientnet_b0 --pretrained False
+- Best validation accuracy: 98.75% (epoch 29)
+- Artifacts: models/20251019_1436_efficientnet_b0_seed42/efficientnet_b0_best.pth
+
+Model comparison and decision
+- EfficientNet-B0 performed best (98.75% val acc) with the smallest parameter count (~5M). ResNet18 (98.70%) and Custom CNN (98.67%) are close.
+- Recommendation: Use EfficientNet-B0 as the primary production model for classification (good accuracy/size tradeoff). Keep Custom CNN for fast inference or as a fallback.
+
+Final Test Set Evaluation (EfficientNet-B0)
+- Test Accuracy: 99.50% (34,720 images, 62 classes)
+- Top-5 Accuracy: 99.99% (almost perfect — correct answer in top 5 predictions)
+- Mean Precision: 0.9950
+- Mean Recall: 0.9950
+- Mean F1-Score: 0.9950
+
+Characters with lowest performance (still excellent):
+- Class 23: F1=0.962 (Precision: 0.945, Recall: 0.980)
+- Class 29: F1=0.961 (Precision: 0.980, Recall: 0.943)
+- Class 58: F1=0.967 (Precision: 0.987, Recall: 0.948)
+- Class 57: F1=0.973 (Precision: 0.951, Recall: 0.996)
+- Class 45: F1=0.978 (Precision: 0.989, Recall: 0.968)
+- Class 46: F1=0.979 (Precision: 0.969, Recall: 0.989)
+
+Note: Even "struggling" classes have >94% performance — model is production-ready.
+
+Evaluation artifacts (saved to outputs/efficientnet_b0/):
+- test_confusion_matrix.png — 62x62 heatmap showing predictions vs actual
+- test_per_class_metrics.csv — detailed per-class precision/recall/F1
+- test_classification_report.csv — sklearn full report
+- test_per_class_metrics.png — bar chart visualization
+- test_evaluation_summary.json — JSON summary stats
+
+Reproducibility
+- Random seeds set in src/train.py to ensure reproducible runs.
+- All runs saved under models/<run_name>/ with checkpoints and logs/ with metrics.csv and plots.
+
+Safety and GPU usage
+- To avoid thermal shutdown on laptop, config.yaml includes gpu_memory_fraction: 0.9; training scripts respect this for subsequent runs.
+
+Pending / Next steps (Branch 2 & Branch 3)
+- Branch 2: Implement Siamese network for similarity scoring (shared encoder, contrastive/triplet loss). Create src/siamese_network.py and training pipeline.
+- Branch 3: Implement Grad-CAM heatmaps for mistake highlighting. Complete generate_gradcam() in src/inference.py and add visualization notebook.
+- Evaluation: Run src/evaluate.py for confusion matrix, per-class metrics, and top-k accuracy plots. Save outputs to outputs/
+
+Notes and recommendations
+- Avoid using ImageNet pretrained weights blindly for grayscale, small, or domain-shifted datasets.
+- Keep requirements.txt aligned with the project's Python version and CUDA.
+- Consider quantization or pruning (post-training) if deploying to mobile/edge.
+
+Contact / Owner
+- Project maintained by: [Your name]
+- Workspace path: /home/bishwas/Documents/Project_1
+
+End of Branch 1 summary

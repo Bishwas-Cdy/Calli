@@ -1,0 +1,25 @@
+The trained model should:
+    Recognize the Ranjana Lipi character in the image.
+    Compare the user’s handwritten version with the dataset.
+    Output both a similarity score and highlight the mistakes.
+
+Features of Model:
+    Classification → Identify which Ranjana Lipi character the user wrote.
+    Similarity/Feedback → Compare the user’s handwriting to the ideal character and highlight mistakes.
+
+Classification model: ResNet / EfficientNet (primary backbone).
+Similarity model: Siamese network built on top of the same backbone.
+Mistake highlighting: Grad-CAM visualization on the backbone.
+
+Explanation of Flow:
+    Preprocessing: Camera image → resize to 64×64, grayscale, normalize.
+    CNN Backbone: Core feature extractor (ResNet or EfficientNet).
+    Branch 1 – Classification: Softmax layer outputs which of the 62 classes it is.
+    Branch 2 – Similarity: Same backbone reused in a Siamese setup → compares user input vs reference → outputs similarity score.
+    Branch 3 – Mistake Highlighting: Grad-CAM applied to the backbone → heatmap shows regions with errors.
+
+4 Models for Branch 1 (Classification):
+    Custom CNN → lightweight, baseline, shows you understand CNNs.
+    VGG16 → older but famous architecture, good for academic comparison.
+    ResNet (e.g., ResNet18/34/50) → deeper, solves vanishing gradients, likely to perform very well on Ranjana Lipi.
+    EfficientNet (e.g., B0 or B1) → most modern, efficient, and best suited for deploying in your app.

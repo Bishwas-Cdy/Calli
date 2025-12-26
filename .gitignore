@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# PyTorch
+*.pth
+*.pt
+
+# TensorBoard
+logs/
+runs/
+
+# Data (optional - uncomment if dataset is too large)
+# data/
+
+# Dataset statistics
+data/dataset_stats.npz
+data/dataset_stats.json
+
+# Model checkpoints
+models/
+
+# Outputs
+outputs/
+*.png
+*.jpg
+*.jpeg
+*.csv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+
+# README (will create at the end)
+README.md
+/data
+/DEPLOYMENT_PACKAGE

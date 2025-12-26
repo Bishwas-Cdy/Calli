@@ -1,0 +1,14 @@
+Actual classes: 62 (not 75)
+Model predicts: 0-61 (standard 0-based indexing)
+Data folders: 1-62 (your naming convention)
+Accuracy: 90% on real test images
+
+For Flutter Integration:
+Simple fix - just add +1 to the prediction:
+
+Code:
+    # Model returns 0-61
+    predicted_class = model.predict(image)['class']
+
+    # Convert to 1-62 for your class mapping
+    actual_class = predicted_class + 1

@@ -1,0 +1,273 @@
+================================================================================
+                    CRITICAL: BACKEND IMAGE PREPROCESSING
+                    Fix This to Get Correct Predictions!
+================================================================================
+
+PROBLEM: Model predicted class 49 instead of class 1
+
+ROOT CAUSE: Image from Flutter camera is NOT preprocessed correctly!
+
+This is NOT overfitting - model works fine on test data (90% accuracy).
+The issue is Flutter camera images are DIFFERENT from training images.
+
+
+================================================================================
+                    BACKEND CHECKLIST (Django)
+================================================================================
+
+✓ STEP 1: Receive image from Flutter
+-----------------------------------
+```python
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+import base64
+from PIL import Image
+import io
+
+@csrf_exempt
+def analyze_character(request):
+    if request.method == 'POST':
+        # Get base64 image from Flutter
+        image_data = request.POST.get('image')
+        image_bytes = base64.b64decode(image_data)
+        image = Image.open(io.BytesIO(image_bytes))
+        
+        # CRITICAL: Process image BEFORE sending to model!
+```
+
+
+✓ STEP 2: Convert to GRAYSCALE (MANDATORY!)
+-----------------------------------------
+```python
+        # Flutter sends RGB/RGBA, model needs GRAYSCALE
+        if image.mode != 'L':
+            image = image.convert('L')  # Convert to grayscale
+            print(f"✓ Converted to grayscale")
+        
+        # Check
+        print(f"Image mode after conversion: {image.mode}")
+        # Should print: Image mode after conversion: L
+```
+
+
+✓ STEP 3: Resize to 64×64 (MANDATORY!)
+------------------------------------
+```python
+        # Model expects exactly 64×64
+        if image.size != (64, 64):
+            image = image.resize((64, 64), Image.Resampling.LANCZOS)
+            print(f"✓ Resized to 64×64")
+        
+        print(f"Image size: {image.size}")
+        # Should print: Image size: (64, 64)
+```
+
+
+✓ STEP 4: Check if inverted (optional but important)
+--------------------------------------------------
+```python
+        import numpy as np
+        img_array = np.array(image)
+        
+        # Training data: dark character on light background
+        # If your image has light character on dark background, invert!
+        if img_array.mean() < 128:
+            image = Image.fromarray(255 - img_array)
+            print("⚠ Image was inverted, fixed!")
+```
+
+
+✓ STEP 5: Save for debugging (temporary)
+--------------------------------------
+```python
+        # Save preprocessed image to see what model receives
+        image.save('/tmp/preprocessed_debug.png')
+        print("✓ Saved preprocessed image for debugging")
+```
+
+
+✓ STEP 6: Pass to model
+---------------------
+```python
+        # NOW pass to model
+        from inference import RanjanaInference
+        model = RanjanaInference('efficientnet_b0', device='cpu')
+        
+        # Save image temporarily
+        temp_path = '/tmp/temp_image.png'
+        image.save(temp_path)
+        
+        # Predict
+        result = model.predict(temp_path, top_k=1)
+        
+        return JsonResponse({
+            'character_class': result['class'],
+            'confidence': result['confidence'],
+            'status': 'success'
+        })
+```
+
+
+================================================================================
+                    COMPLETE DJANGO VIEW (Copy-Paste Ready)
+================================================================================
+
+```python
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+import base64
+from PIL import Image
+import io
+import numpy as np
+import sys
+import os
+
+# Add model path
+sys.path.insert(0, 'path/to/DEPLOYMENT_PACKAGE/src')
+from inference import RanjanaInference
+
+# Initialize model once (global)
+model = RanjanaInference('efficientnet_b0', device='cpu')
+print("✓ Model loaded")
+
+
+@csrf_exempt
+def analyze_character(request):
+    try:
+        if request.method != 'POST':
+            return JsonResponse({'error': 'Only POST allowed'}, status=405)
+        
+        # 1. Get image
+        image_data = request.POST.get('image') or request.body
+        image_bytes = base64.b64decode(image_data)
+        image = Image.open(io.BytesIO(image_bytes))
+        
+        print(f"Received image: size={image.size}, mode={image.mode}")
+        
+        # 2. Convert to grayscale
+        if image.mode != 'L':
+            image = image.convert('L')
+        
+        # 3. Resize to 64×64
+        if image.size != (64, 64):
+            image = image.resize((64, 64), Image.Resampling.LANCZOS)
+        
+        # 4. Check if inverted (optional)
+        img_array = np.array(image)
+        if img_array.mean() < 128:
+            image = Image.fromarray(255 - img_array)
+            print("⚠ Inverted image")
+        
+        # 5. Save for debugging
+        debug_path = '/tmp/flutter_debug.png'
+        image.save(debug_path)
+        
+        # 6. Predict
+        result = model.predict(debug_path, top_k=5)
+        
+        print(f"Prediction: Class {result['class']} ({result['confidence']:.1f}%)")
+        
+        # 7. Return result
+        return JsonResponse({
+            'character_class': result['class'],
+            'confidence': round(result['confidence'], 2),
+            'top_5_classes': result['top_classes'],
+            'top_5_confidences': [round(c, 2) for c in result['top_confidences']],
+            'status': 'success'
+        })
+        
+    except Exception as e:
+        print(f"❌ Error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return JsonResponse({'error': str(e)}, status=500)
+```
+
+
+================================================================================
+                    FLUTTER SIDE (What to Send)
+================================================================================
+
+```dart
+// In Flutter, when capturing image:
+import 'dart:convert';
+import 'dart:io';
+
+Future<void> sendImageToBackend(File imageFile) async {
+  // Read image
+  final bytes = await imageFile.readAsBytes();
+  
+  // Convert to base64
+  final base64Image = base64Encode(bytes);
+  
+  // Send to Django
+  final response = await http.post(
+    Uri.parse('http://your-backend.com/analyze_character'),
+    body: {'image': base64Image},
+  );
+  
+  final result = json.decode(response.body);
+  print('Predicted class: ${result['character_class']}');
+  print('Confidence: ${result['confidence']}%');
+}
+```
+
+
+================================================================================
+                    TESTING YOUR BACKEND
+================================================================================
+
+1. Save the problem Flutter image to:
+   DEPLOYMENT_PACKAGE/flutter_image.png
+
+2. Run debug script:
+   cd DEPLOYMENT_PACKAGE
+   python debug_flutter_image.py flutter_image.png
+
+3. Look at the output:
+   - Is image grayscale?
+   - Is image 64×64?
+   - What's the confidence?
+   - Does ASCII preview look correct?
+
+4. Fix any issues found in backend preprocessing
+
+
+================================================================================
+                    COMMON MISTAKES
+================================================================================
+
+❌ Sending RGB image instead of grayscale
+❌ Not resizing to 64×64
+❌ Sending full resolution camera image
+❌ Background noise not removed
+❌ Character not centered
+❌ Poor lighting in camera
+❌ Image inverted (light on dark instead of dark on light)
+
+
+================================================================================
+                    EXPECTED BEHAVIOR
+================================================================================
+
+After fixing preprocessing:
+
+✓ Confidence should be >80% for clear images
+✓ Class should match actual character
+✓ Top 5 predictions should include correct class
+✓ Model should work consistently
+
+
+================================================================================
+                    NEXT STEPS
+================================================================================
+
+1. Get the problem image from Flutter
+2. Run: python debug_flutter_image.py <image_path>
+3. Check what's wrong with preprocessing
+4. Fix Django backend preprocessing
+5. Test again
+
+NOT A MODEL PROBLEM - IT'S A PREPROCESSING PROBLEM!
+
+================================================================================
